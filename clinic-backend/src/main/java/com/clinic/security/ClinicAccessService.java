@@ -96,4 +96,22 @@ public class ClinicAccessService {
 
         return visit != null && hasClinicAccess(visit.getClinicId());
     }
+
+    public boolean hasOwnVisitAccess(Long visitId) {
+
+        Visit visit = visitRepository.findById(visitId)
+                .orElse(null);
+
+        if (visit == null ||
+                !hasClinicAccess(visit.getClinicId())) {
+            return false;
+        }
+
+        Doctor doctor = doctorRepository
+                .findById(visit.getDoctorId())
+                .orElse(null);
+
+        return doctor != null &&
+                hasUserAccess(doctor.getUserId());
+}
 }

@@ -82,4 +82,12 @@ public class VisitService {
 
         return visitRepository.save(visit);
     }
+
+    public List<Visit> getActiveVisits(
+        Long clinicId, Long doctorId) {
+
+    return visitRepository
+        .findByClinicIdAndDoctorIdAndCompletedAtIsNull(
+            clinicId, doctorId);
+    }
 }
