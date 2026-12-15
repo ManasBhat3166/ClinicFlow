@@ -42,4 +42,9 @@ public class VisitNoteService {
 
         return visitNoteRepository.save(note);
     }
+
+    public VisitNote getNotes(Long visitId) {
+        return visitNoteRepository.findByVisitId(visitId)
+                .orElse(null);
+    }
 }

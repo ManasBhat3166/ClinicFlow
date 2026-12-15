@@ -96,4 +96,50 @@ public class ClinicAccessService {
 
         return visit != null && hasClinicAccess(visit.getClinicId());
     }
+
+    public boolean hasOwnVisitAccess(Long visitId) {
+
+        Visit visit = visitRepository.findById(visitId)
+                .orElse(null);
+
+        if (visit == null ||
+                !hasClinicAccess(visit.getClinicId())) {
+            return false;
+        }
+
+        Doctor doctor = doctorRepository
+                .findById(visit.getDoctorId())
+                .orElse(null);
+
+        return doctor != null &&
+                hasUserAccess(doctor.getUserId());
+    }
+
+    public boolean hasOwnTokenAccess(Long tokenId) {
+
+        Token token = tokenRepository.findById(tokenId)
+                .orElse(null);
+
+        if (token == null ||
+                !hasClinicAccess(token.getClinicId())) {
+            return false;
+        }
+
+        Doctor doctor = doctorRepository
+                .findById(token.getDoctorId())
+                .orElse(null);
+
+        return doctor != null &&
+                hasUserAccess(doctor.getUserId());
+    }
+
+    public boolean hasOwnDoctorAccess(Long doctorId) {
+
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElse(null);
+
+        return doctor != null
+                && hasClinicAccess(doctor.getClinicId())
+                && hasUserAccess(doctor.getUserId());
+    }
 }

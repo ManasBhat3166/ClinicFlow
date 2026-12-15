@@ -16,4 +16,7 @@ public interface VisitRepository extends JpaRepository<Visit, Long> {
     List<Visit> findByPatientIdOrderByVisitDateDesc(Long patientId);
 
     List<Visit> findByClinicId(Long clinicId);
+
+    List<Visit> findByClinicIdAndDoctorIdAndCompletedAtIsNull(
+        Long clinicId, Long doctorId);
 }

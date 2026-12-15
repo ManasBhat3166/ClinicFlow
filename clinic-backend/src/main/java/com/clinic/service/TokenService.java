@@ -18,6 +18,9 @@ import com.clinic.repository.ClinicSettingRepository;
 import com.clinic.repository.DoctorRepository;
 import com.clinic.repository.PatientRepository;
 import com.clinic.repository.TokenRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 @Service
 public class TokenService {
 
@@ -25,6 +28,8 @@ public class TokenService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final ClinicSettingRepository clinicSettingRepository;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public TokenService(
             TokenRepository tokenRepository,
@@ -152,72 +157,88 @@ public class TokenService {
     public Token callNextPatient(Long clinicId, Long doctorId) {
 
         Doctor doctor = doctorRepository.findByIdForUpdate(doctorId)
-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Doctor not found"));
 
         if (!doctor.getClinicId().equals(clinicId)) {
-            throw new RuntimeException("Doctor does not belong to this clinic");
+                throw new RuntimeException(
+                        "Doctor does not belong to this clinic");
         }
 
         if (!doctor.isActive()) {
-            throw new RuntimeException("Doctor is inactive");
+                throw new RuntimeException("Doctor is inactive");
+        }
+
+        LocalDate today = LocalDate.now();
+
+        List<Token> queue = tokenRepository
+                .findByClinicIdAndDoctorIdAndTokenDateOrderByTokenNumberAsc(
+                        clinicId, doctorId, today);
+
+        boolean busy = queue.stream().anyMatch(token ->
+                "CALLED".equals(token.getStatus()) ||
+                "IN_PROGRESS".equals(token.getStatus()));
+
+        if (busy) {
+                throw new RuntimeException(
+                        "Resolve the current patient before calling another");
         }
 
         Token token = tokenRepository
                 .findFirstByClinicIdAndDoctorIdAndTokenDateAndStatusOrderByTokenNumberAsc(
                         clinicId,
                         doctorId,
-                        LocalDate.now(),
-                        "WAITING"
-                )
-                .orElseThrow(() -> new RuntimeException("No patients waiting"));
+                        today,
+                        "WAITING")
+                .orElseThrow(() ->
+                        new RuntimeException("No patients waiting"));
 
         token.setStatus("CALLED");
 
         return tokenRepository.save(token);
     }
-
     // Update token status
     @Transactional
     public Token updateTokenStatus(Long tokenId, String newStatus) {
 
-        Token token = tokenRepository.findById(tokenId)
-                .orElseThrow(() -> new RuntimeException("Token not found"));
+                Token token = tokenRepository.findById(tokenId)
+                .orElseThrow(() ->
+                        new RuntimeException("Token not found"));
+
+        doctorRepository.findByIdForUpdate(token.getDoctorId())
+                .orElseThrow(() ->
+                        new RuntimeException("Doctor not found"));
+
+        // Reload the latest status after acquiring the lock
+        entityManager.refresh(token);
 
         String currentStatus = token.getStatus();
+
         newStatus = newStatus.toUpperCase();
 
         boolean validTransition = false;
 
-        if (currentStatus.equals("CALLED")
-                && newStatus.equals("IN_PROGRESS")) {
-            validTransition = true;
-        }
+        if (("WAITING".equals(currentStatus)
+                || "CALLED".equals(currentStatus))
+                && "SKIPPED".equals(newStatus)) {
 
-        else if (currentStatus.equals("IN_PROGRESS")
-                && newStatus.equals("COMPLETED")) {
-            validTransition = true;
-        }
+                validTransition = true;
 
-        else if ((currentStatus.equals("WAITING")
-                || currentStatus.equals("CALLED"))
-                && newStatus.equals("SKIPPED")) {
-            validTransition = true;
-        }
+        } else if ("CALLED".equals(currentStatus)
+                && "NO_SHOW".equals(newStatus)) {
 
-        else if (currentStatus.equals("CALLED")
-                && newStatus.equals("NO_SHOW")) {
-            validTransition = true;
-        }
+                validTransition = true;
 
-        else if (currentStatus.equals("WAITING")
-                && newStatus.equals("CANCELLED")) {
-            validTransition = true;
+        } else if ("WAITING".equals(currentStatus)
+                && "CANCELLED".equals(newStatus)) {
+
+                validTransition = true;
         }
 
         if (!validTransition) {
-            throw new RuntimeException(
-                    "Invalid status transition: " + currentStatus + " to " + newStatus
-            );
+                throw new RuntimeException(
+                        "Invalid status transition: "
+                        + currentStatus + " to " + newStatus);
         }
 
         token.setStatus(newStatus);
