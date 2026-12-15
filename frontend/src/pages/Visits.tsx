@@ -1,18 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
-
+import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
-import type { Visit, Patient } from '../types'
+import type { Visit, Patient, Doctor, Token } from '../types'
 
 export default function Visits() {
   const { user } = useAuth()
+  const navigate = useNavigate()
 
   const [items, setItems] = useState<Visit[]>([])
   const [patients, setPatients] = useState<Patient[]>([])
+  const [tokens, setTokens] = useState<Token[]>([])
 
   const [patientId, setPatientId] = useState('')
+  const [activePatientId, setActivePatientId] = useState('')
   const [tokenId, setTokenId] = useState('')
   const [visitId, setVisitId] = useState('')
+  const [notesSaved, setNotesSaved] = useState(false)
+  const [savingNotes, setSavingNotes] = useState(false)
+  const [completingVisit, setCompletingVisit] = useState(false)
+  const [restoringVisit, setRestoringVisit] = useState(true)
+  const [notesLoadFailed, setNotesLoadFailed] = useState(false)
 
   const [notes, setNotes] = useState({
     symptoms: '',
@@ -36,9 +44,126 @@ export default function Visits() {
     }
   }
 
+  async function loadActiveTokens() {
+    if (!user || user.role !== 'DOCTOR') return
+
+    try {
+      const [queueResponse, doctorResponse] =
+        await Promise.all([
+          api.get('/tokens/clinic-queue', {
+            params: { clinicId: user.clinicId }
+          }),
+          api.get(`/doctors/clinic/${user.clinicId}`)
+        ])
+
+      const doctors: Doctor[] = doctorResponse.data || []
+
+      const doctor = doctors.find(
+        d => d.userId === user.userId
+      )
+
+      const queue: Token[] = queueResponse.data || []
+
+      setTokens(
+        queue.filter(
+          token =>
+            token.doctorId === doctor?.id &&
+            token.status === 'IN_PROGRESS'
+        )
+      )
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ||
+        'Unable to load active patients.'
+      )
+    }
+  }
+
+  async function restoreActiveVisit() {
+
+    if (!user || user.role !== 'DOCTOR') {
+      setRestoringVisit(false)
+      return
+    }
+
+    setRestoringVisit(true)
+
+    try {
+
+      const response = await api.get('/visits/active', {
+        params: {
+          clinicId: user.clinicId,
+          userId: user.userId
+        }
+      })
+
+      const activeVisits: Visit[] = response.data || []
+
+      if (activeVisits.length === 1) {
+
+        const visit = activeVisits[0]
+
+        setVisitId(String(visit.id))
+        setTokenId(String(visit.tokenId))
+        setPatientId(String(visit.patientId))
+        setActivePatientId(String(visit.patientId))
+
+        await loadSavedNotes(visit.id)
+
+      } else if (activeVisits.length > 1) {
+
+        setError('Multiple active consultations found.')
+
+      }
+
+    } catch (err: any) {
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to restore active consultation.'
+      )
+
+    } finally {
+
+      setRestoringVisit(false)
+    }
+  }
+
+  async function loadSavedNotes(id: number) {
+
+    setNotesLoadFailed(false)
+
+    try {
+
+      const response = await api.get(`/visit-notes/${id}`)
+
+      const data = response.data
+
+      setNotes({
+        symptoms: data?.symptoms || '',
+        diagnosis: data?.diagnosis || '',
+        prescription: data?.prescription || '',
+        advice: data?.advice || ''
+      })
+
+      setNotesSaved(response.status === 200)
+
+    } catch (err: any) {
+
+      setNotesLoadFailed(true)
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to retrieve clinical notes. Refresh and retry.'
+      )
+    }
+  }
+
   useEffect(() => {
     loadPatients()
-  }, [user?.clinicId])
+    loadActiveTokens()
+    restoreActiveVisit()
+  }, [user?.clinicId, user?.userId])
 
   async function history(e: FormEvent) {
     e.preventDefault()
@@ -58,51 +183,103 @@ export default function Visits() {
     }
   }
 
-  async function start(e: FormEvent) {
-    e.preventDefault()
-
-    try {
-      const response = await api.post('/visits/start', {
-        tokenId: Number(tokenId)
-      })
-
-      setVisitId(String(response.data.id))
-      setError('')
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Unable to start visit.')
-    }
-  }
-
   async function saveNotes(e: FormEvent) {
+
     e.preventDefault()
 
+    if (!visitId || notesSaved || savingNotes || completingVisit
+        || restoringVisit || notesLoadFailed) return
+
+    setSavingNotes(true)
+    setError('')
+
     try {
+
       await api.post('/visit-notes', {
         visitId: Number(visitId),
         ...notes
       })
 
-      setError('Consultation notes saved successfully.')
+      setNotesSaved(true)
+      setError('Clinical notes saved successfully.')
+
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Unable to save notes.')
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to save clinical notes.'
+      )
+
+    } finally {
+
+      setSavingNotes(false)
     }
   }
 
   async function complete(id: number) {
+
+    if (completingVisit || !notesSaved || restoringVisit || notesLoadFailed
+        || Number(visitId) !== id) return
+
+    setCompletingVisit(true)
+    setError('')
+
     try {
-      await api.patch(`/visits/${id}/complete`)
-      setError('Visit completed successfully.')
+
+      const response = await api.patch(
+        `/visits/${id}/complete`
+      )
+
+      setItems(previous =>
+        previous.map(visit =>
+          visit.id === id ? response.data : visit
+        )
+      )
+
+      setVisitId('')
+      setTokenId('')
+      setPatientId('')
+      setActivePatientId('')
+      setNotesSaved(false)
+
+      setNotes({
+        symptoms: '',
+        diagnosis: '',
+        prescription: '',
+        advice: ''
+      })
+
+      await loadActiveTokens()
+
+      navigate('/queue')
+
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Unable to complete visit.')
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to complete consultation.'
+      )
+
+    } finally {
+
+      setCompletingVisit(false)
     }
   }
+
+  const selectedToken = tokens.find(
+    token => token.id === Number(tokenId)
+  )
+
+  const selectedPatient = patients.find(
+    patient => patient.id === Number(activePatientId)
+  )
 
   return (
     <>
       <div className="page-heading">
         <div>
           <h1>Consultations</h1>
-          <p>Start visits, record notes and review patient history.</p>
+          <p>Record clinical notes and review patient history.</p>
         </div>
       </div>
 
@@ -110,31 +287,36 @@ export default function Visits() {
 
       <div className="content-grid">
         <div className="panel">
-          <h3>Start consultation</h3>
-          <p className="panel-subtitle">
-            Enter the database ID of a token in CALLED status.
-          </p>
-
-          <form className="form-grid" onSubmit={start}>
-            <Field label="Token database ID">
-              <input
-                type="number"
-                min="1"
-                required
-                value={tokenId}
-                onChange={e => setTokenId(e.target.value)}
-              />
-            </Field>
-
-            <button className="button primary full">
-              Start visit
-            </button>
-          </form>
-
-          {visitId && (
-            <div className="success-block">
-              Visit created. Visit ID: <b>{visitId}</b>
-            </div>
+          <h3>Current consultation</h3>
+          {restoringVisit ? (
+            <p>Restoring consultation...</p>
+          ) : !visitId ? (
+            <>
+              <p className="panel-subtitle">
+                No active consultation. Start a consultation from Queue Management.
+              </p>
+              {user?.role === 'DOCTOR' && (
+                <button className="button primary full" onClick={() => navigate('/queue')}>
+                  Go to queue
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="success-block">Active consultation · Visit #{visitId}</div>
+              {selectedPatient && (
+                <div className="consultation-patient">
+                  <h4>Patient information</h4>
+                  <p><b>Name:</b> {selectedPatient.name}</p>
+                  <p><b>Mobile:</b> {selectedPatient.mobile}</p>
+                  <p><b>Gender:</b> {selectedPatient.gender || 'N/A'}</p>
+                  <p><b>Date of birth:</b> {selectedPatient.dob || 'N/A'}</p>
+                  <p><b>Address:</b> {selectedPatient.address || 'N/A'}</p>
+                  <p><b>Token number:</b> {selectedToken ? `#${selectedToken.tokenNumber}` : 'Unavailable'}</p>
+                  <p><b>Status:</b> {selectedToken?.status || 'IN_PROGRESS'}</p>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -142,14 +324,15 @@ export default function Visits() {
           <h3>Clinical notes</h3>
 
           <form className="form-grid" onSubmit={saveNotes}>
-            <Field label="Visit ID">
-              <input
-                type="number"
-                required
-                value={visitId}
-                onChange={e => setVisitId(e.target.value)}
-              />
-            </Field>
+            {visitId ? (
+              <div className="success-block">
+                Active consultation · Visit #{visitId}
+              </div>
+            ) : (
+              <p className="panel-subtitle">
+                Start a consultation to record clinical notes.
+              </p>
+            )}
 
             {(
               ['symptoms', 'diagnosis', 'prescription', 'advice'] as const
@@ -157,6 +340,7 @@ export default function Visits() {
               <Field key={key} label={key.toUpperCase()}>
                 <textarea
                   rows={2}
+                  disabled={!visitId || notesSaved || savingNotes || completingVisit || restoringVisit || notesLoadFailed}
                   value={notes[key]}
                   onChange={e =>
                     setNotes({ ...notes, [key]: e.target.value })
@@ -165,9 +349,28 @@ export default function Visits() {
               </Field>
             ))}
 
-            <button className="button primary full">
-              Save consultation notes
+            <button
+              className="button primary full"
+              disabled={!visitId || notesSaved || savingNotes || completingVisit || restoringVisit || notesLoadFailed}
+            >
+              {savingNotes ? 'Saving notes...' : notesSaved
+                ? 'Consultation notes saved'
+                : 'Save consultation notes'}
             </button>
+            {visitId && (
+              <button
+                type="button"
+                className="button complete-consultation full"
+                disabled={!notesSaved || completingVisit || restoringVisit || notesLoadFailed}
+                onClick={() => {
+                  if (window.confirm('Are you sure you want to complete this consultation?')) {
+                    complete(Number(visitId))
+                  }
+                }}
+              >
+                {completingVisit ? 'Completing consultation...' : 'Complete consultation'}
+              </button>
+            )}
           </form>
         </div>
       </div>
@@ -206,7 +409,7 @@ export default function Visits() {
                   <th>Token ID</th>
                   <th>Visit date</th>
                   <th>Status</th>
-                  <th>Action</th>
+                  <th>Record state</th>
                 </tr>
               </thead>
 
@@ -220,14 +423,7 @@ export default function Visits() {
                       {visit.completedAt ? 'Completed' : 'In progress'}
                     </td>
                     <td>
-                      {!visit.completedAt && user?.role === 'DOCTOR' && (
-                        <button
-                          className="text-button"
-                          onClick={() => complete(visit.id)}
-                        >
-                          Complete visit
-                        </button>
-                      )}
+                      {visit.completedAt ? 'Closed' : 'Active'}
                     </td>
                   </tr>
                 ))}
