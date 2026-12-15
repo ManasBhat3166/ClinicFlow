@@ -27,7 +27,10 @@ public class VisitNoteController {
         this.visitNoteService = visitNoteService;
     }
 
-    @PreAuthorize("hasRole('DOCTOR') and @clinicAccessService.hasVisitAccess(#p0.visitId)")
+    @PreAuthorize(
+        "hasRole('DOCTOR') and " +
+        "@clinicAccessService.hasOwnVisitAccess(#p0.visitId)"
+    )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public VisitNote saveNotes(@Valid @RequestBody VisitNoteRequest request) {

@@ -44,7 +44,11 @@ public class TokenController {
         return tokenService.getDoctorQueue(clinicId, doctorId);
     }
 
-    @PreAuthorize("hasAnyRole('OWNER', 'DOCTOR', 'RECEPTION') and @clinicAccessService.hasClinicAccess(#p0) and @clinicAccessService.hasDoctorAccess(#p1)")
+    @PreAuthorize(
+        "hasRole('DOCTOR') and " +
+        "@clinicAccessService.hasClinicAccess(#p0) and " +
+        "@clinicAccessService.hasOwnDoctorAccess(#p1)"
+    )
     @PostMapping("/call-next")
     public Token callNextPatient(
             @RequestParam Long clinicId,
@@ -53,7 +57,15 @@ public class TokenController {
         return tokenService.callNextPatient(clinicId, doctorId);
     }
 
-    @PreAuthorize("hasAnyRole('DOCTOR', 'RECEPTION') and @clinicAccessService.hasTokenAccess(#p0)")
+    @PreAuthorize(
+        "(hasRole('DOCTOR') and " +
+        "@clinicAccessService.hasOwnTokenAccess(#p0) and " +
+        "(#p1 == 'SKIPPED' or #p1 == 'NO_SHOW')) or " +
+
+        "(hasRole('RECEPTION') and " +
+        "@clinicAccessService.hasTokenAccess(#p0) and " +
+        "(#p1 == 'SKIPPED' or #p1 == 'CANCELLED'))"
+    )
     @PatchMapping("/{tokenId}/status")
     public Token updateTokenStatus(
             @PathVariable Long tokenId,

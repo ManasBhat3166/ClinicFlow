@@ -36,14 +36,20 @@ public VisitController(
     this.doctorRepository = doctorRepository;
 }
 
-    @PreAuthorize("hasRole('DOCTOR') and @clinicAccessService.hasTokenAccess(#p0.tokenId)")
+    @PreAuthorize(
+        "hasRole('DOCTOR') and " +
+        "@clinicAccessService.hasOwnTokenAccess(#p0.tokenId)"
+    )
     @PostMapping("/start")
     @ResponseStatus(HttpStatus.CREATED)
     public Visit startVisit(@Valid @RequestBody VisitRequest request) {
         return visitService.startVisit(request);
     }
 
-    @PreAuthorize("hasRole('DOCTOR') and @clinicAccessService.hasVisitAccess(#p0)")
+    @PreAuthorize(
+        "hasRole('DOCTOR') and " +
+        "@clinicAccessService.hasOwnVisitAccess(#p0)"
+    )
     @PatchMapping("/{visitId}/complete")
     public Visit completeVisit(@PathVariable Long visitId) {
         return visitService.completeVisit(visitId);
