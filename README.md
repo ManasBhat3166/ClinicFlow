@@ -1,102 +1,89 @@
-# ClinicFlow – Clinic Queue Management System
+# ClinicFlow | MediQueue
 
-A full-stack clinic management application designed to simplify patient registration, doctor management, token generation, queue handling and patient consultations.
+A role-based, full-stack outpatient department (OPD) management system that connects patient registration, doctor-specific queues and clinical consultations in a single workflow.
 
-ClinicFlow provides a centralized platform for clinic owners, receptionists and doctors to manage daily outpatient department (OPD) operations.
+**Status:** Functional Phase 3 MVP — manually tested by the developer. Automated testing and production hardening are pending.
 
-## Overview
+## Features
 
-Managing patient queues and consultations manually can lead to long waiting times, inefficient coordination and difficulty maintaining patient records.
+- **Authentication:** clinic ID and mobile login, BCrypt password verification, JWT authentication and role-based access control.
+- **Patient management:** registration, mobile-number search and patient details.
+- **Doctor management:** registration, profile updates and activation/deactivation.
+- **Queue management:** walk-in and online token types, doctor-wise queues, call next, skip, no-show and cancellation.
+- **Consultations:** one-click start, automatic navigation, active visit recovery after refresh, persistent clinical notes and completion.
+- **Dashboard:** queue statistics and automatic refresh every five seconds; doctor-specific views.
+- **Clinic settings:** online booking availability, daily token limits and OPD timings.
+- **Waiting room:** display currently called patients and queue information.
 
-ClinicFlow aims to streamline these operations through a role-based web application built with React, Spring Boot and PostgreSQL.
+## Technology stack
 
-The system connects a responsive frontend with RESTful backend APIs and a relational database to manage clinic operations.
-
-## Key Features
-
-### Authentication and Authorization
-- User login using clinic ID and mobile number.
-- JWT-based authentication.
-- Role-based access control.
-- Clinic-level access validation.
-- Protected frontend routes.
-
-### Patient Management
-- Register new patients.
-- Search patients using mobile numbers.
-- View registered patient details.
-- Maintain patient information.
-
-### Doctor Management
-- Register doctors.
-- View doctor listings.
-- Update doctor information.
-- Activate or deactivate doctor accounts.
-
-### Queue and Token Management
-- Generate patient tokens.
-- Manage doctor-wise queues.
-- Call the next waiting patient.
-- Update token statuses.
-- View clinic-wide queue information.
-- Track queue statistics and currently called patients.
-
-### Consultation Management
-- Start patient consultations.
-- Record symptoms and diagnosis.
-- Maintain prescriptions and medical advice.
-- Complete consultations.
-- Retrieve patient visit history.
-
-### Clinic Settings
-- Configure online booking availability.
-- Set daily token limits.
-- Configure OPD opening and closing times.
-
-### Waiting Room
-- Display queue information and currently called patients.
-- Automatically refresh queue information.
-
-## Technology Stack
-
-| Layer | Technologies |
+| Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite |
-| Styling | CSS, Tailwind CSS |
-| Backend | Java 21, Spring Boot |
-| Security | Spring Security, JWT |
-| Database | PostgreSQL |
-| API Communication | REST APIs, Axios |
-| Build Tools | Maven, npm |
-| Development Tools | VS Code, Postman, Git, GitHub |
+| Frontend | React 19, TypeScript, Vite, CSS, Tailwind CSS |
+| Backend | Java 21, Spring Boot, Spring MVC |
+| Persistence | Spring Data JPA, Hibernate, PostgreSQL |
+| Security | Spring Security, JWT (JJWT), BCrypt |
+| API client | Axios, REST |
+| Tooling | Maven Wrapper, npm, Git, Postman |
 
-## System Architecture
+## Architecture
 
-```text
-              React Frontend
-              (TypeScript)
-                    |
-                    | Axios / REST API
-                    | JWT Authentication
-                    |
-              Spring Boot Backend
-                    |
-          -------------------------
-          |           |           |
-      Controllers  Services   Security
-          |           |           |
-          -------------------------
-                    |
-              Repositories
-                    |
-                PostgreSQL
+```mermaid
+flowchart TD
+    U[Owner / Receptionist / Doctor] --> F[React frontend]
+    F -->|REST / Bearer JWT| S[Spring Security]
+    S --> C[REST controllers]
+    C --> B[Business services]
+    B --> R[JPA repositories]
+    R --> D[(PostgreSQL)]
 ```
 
-## Project Structure
+## Consultation workflow
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING: Generate token
+    WAITING --> CALLED: Call next
+    CALLED --> IN_PROGRESS: Start visit
+    IN_PROGRESS --> COMPLETED: Save notes and complete visit
+    WAITING --> SKIPPED
+    CALLED --> SKIPPED
+    CALLED --> NO_SHOW
+    WAITING --> CANCELLED
+```
+
+Starting a consultation creates a visit and updates the token in a transaction. Completing it requires saved clinical notes and updates both the visit and token. Doctor-level pessimistic locking and unique database indexes protect the consultation lifecycle. The frontend restores active consultations from the backend and polls queue/dashboard data every five seconds rather than using WebSockets.
+
+## Roles
+
+| Role | Responsibilities |
+|---|---|
+| OWNER | Clinic overview, doctor management, settings and token generation |
+| RECEPTION | Patient registration, token generation, skip and cancellation |
+| DOCTOR | Own queue actions, consultation start/resume, clinical notes and completion |
+
+Doctor-specific UI filtering complements backend authorization for consultation mutations. Clinic-wide read permissions are not equivalent to strict doctor-only data isolation.
+
+## Database model
+
+```mermaid
+erDiagram
+    CLINICS ||--o{ USERS : contains
+    CLINICS ||--o{ DOCTORS : contains
+    CLINICS ||--o{ PATIENTS : registers
+    CLINICS ||--o| CLINIC_SETTINGS : configures
+    USERS o|--o| DOCTORS : links
+    CLINICS ||--o{ TOKENS : issues
+    DOCTORS ||--o{ TOKENS : receives
+    PATIENTS ||--o{ TOKENS : receives
+    TOKENS ||--o| VISITS : creates
+    VISITS ||--o| VISIT_NOTES : records
+```
+
+## Repository structure
 
 ```text
 ClinicFlow/
-│
 ├── clinic-backend/
 │   ├── src/main/java/com/clinic/
 │   │   ├── config/
@@ -106,232 +93,140 @@ ClinicFlow/
 │   │   ├── repository/
 │   │   ├── security/
 │   │   └── service/
-│   │
+│   ├── src/main/resources/
+│   ├── src/test/
 │   └── pom.xml
-│
 ├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── App.tsx
-│   │   └── types.ts
-│   │
+│   ├── src/components/
+│   ├── src/context/
+│   ├── src/pages/
+│   ├── src/services/
 │   └── package.json
-│
-├── database/
-│   └── schema.sql
-│
+├── database/schema.sql
 └── README.md
 ```
 
-## Database
+## Local setup
 
-ClinicFlow uses PostgreSQL for persistent data storage.
-
-The database schema includes the following primary tables:
-
-- `clinics`
-- `users`
-- `doctors`
-- `patients`
-- `clinic_settings`
-- `tokens`
-- `visits`
-- `visit_notes`
-
-The database schema is available in:
-
-`database/schema.sql`
-
-## REST API Modules
-
-The backend exposes RESTful endpoints under `/api`.
-
-| Module | Base Endpoint | Purpose |
-|---|---|---|
-| Authentication | `/api/auth` | User login |
-| Clinics | `/api/clinics` | Clinic management |
-| Patients | `/api/patients` | Patient registration and search |
-| Doctors | `/api/doctors` | Doctor management |
-| Tokens | `/api/tokens` | Token and queue management |
-| Visits | `/api/visits` | Consultation management |
-| Visit Notes | `/api/visit-notes` | Consultation notes |
-| Clinic Settings | `/api/clinic-settings` | Clinic configuration |
-| Health | `/api/health` | Backend health check |
-
-## Installation and Setup
-
-### Prerequisites
-
-Install the following:
-
-- Java 21
-- Maven (or use the included Maven wrapper)
-- Node.js and npm
-- PostgreSQL
-- Git
-
-### 1. Clone the Repository
+Prerequisites: Java 21, Node.js compatible with the installed Vite version, npm, PostgreSQL and Git. Maven Wrapper is included.
 
 ```bash
 git clone https://github.com/ManasBhat3166/ClinicFlow.git
 cd ClinicFlow
 ```
 
-### 2. Set Up PostgreSQL
-
-Create a PostgreSQL database:
+Create a database and apply the schema using pgAdmin or psql:
 
 ```sql
 CREATE DATABASE clinic_db;
 ```
 
-Execute the database schema:
-
 ```bash
 psql -U postgres -d clinic_db -f database/schema.sql
 ```
 
-Alternatively, execute `database/schema.sql` using your preferred PostgreSQL client.
+For Phase 3, ensure the following indexes are present (resolve existing duplicate records before applying):
 
-### 3. Configure the Backend
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS uq_visits_token_id ON visits(token_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_doctor_active_visit ON visits(clinic_id, doctor_id) WHERE completed_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_visit_notes_visit_id ON visit_notes(visit_id);
+```
 
-Navigate to:
+A fresh database also needs clinic, user and doctor records, clinic settings and BCrypt password hashes for login. The original schema does not seed accounts. Use your local provisioning procedure; do not insert plaintext passwords. Ensure any later schema changes in your development database are included in the repository before distributing it.
 
-`clinic-backend/src/main/resources/`
+### Backend
 
-Create your local `application.properties` using `application-example.properties` as a reference.
-
-Configure your own database credentials and JWT settings using environment variables:
+Create a local `clinic-backend/src/main/resources/application.properties`:
 
 ```properties
 spring.datasource.url=${DB_URL}
 spring.datasource.username=${DB_USERNAME}
 spring.datasource.password=${DB_PASSWORD}
-
 spring.jpa.hibernate.ddl-auto=none
-
-jwt.secret=${JWT_SECRET}
-jwt.expiration=${JWT_EXPIRATION:86400000}
+app.jwt.secret=${JWT_SECRET}
+app.jwt.expiration=${JWT_EXPIRATION:86400000}
 ```
 
-Set the required environment variables on your machine. Use a strong JWT secret and never commit actual credentials.
-
-### 4. Run the Backend
-
-From the project root:
-
-```bash
-cd clinic-backend
-```
-
-On Windows PowerShell:
+Set the environment variables in your terminal. `DB_URL` should be `jdbc:postgresql://localhost:5432/clinic_db`. `JWT_SECRET` must be a strong Base64-encoded key of at least 32 random bytes. Do not commit credentials. The JWT property prefix must match `JwtService`.
 
 ```powershell
+cd clinic-backend
 .\mvnw.cmd spring-boot:run
 ```
 
-On Linux or macOS:
+On Linux/macOS use `./mvnw spring-boot:run` instead.
 
-```bash
-./mvnw spring-boot:run
-```
+Health endpoint: `http://localhost:8080/api/health`.
 
-Backend runs at:
+### Frontend
 
-`http://localhost:8080`
-
-Health check:
-
-`http://localhost:8080/api/health`
-
-### 5. Configure the Frontend
-
-Open another terminal:
+In another terminal, from the repository root:
 
 ```bash
 cd frontend
+npm ci
+npm run dev
 ```
 
-Create a `.env` file:
+Create `frontend/.env` if a custom API URL is required:
 
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-Install dependencies:
+Open `http://localhost:5173`.
 
-```bash
-npm install
+## Selected REST endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/login` | Authenticate |
+| POST | `/api/tokens` | Generate token |
+| GET | `/api/tokens/clinic-queue` | Today's clinic queue |
+| GET | `/api/tokens/queue` | Doctor queue |
+| POST | `/api/tokens/call-next` | Call next patient |
+| PATCH | `/api/tokens/{tokenId}/status` | Skip, no-show or cancel |
+| POST | `/api/visits/start` | Start consultation |
+| GET | `/api/visits/active` | Restore active visit |
+| POST | `/api/visit-notes` | Save clinical notes |
+| GET | `/api/visit-notes/{visitId}` | Retrieve notes |
+| PATCH | `/api/visits/{visitId}/complete` | Complete consultation |
+| GET | `/api/visits/patient/{patientId}` | Patient visit history |
+
+Protected endpoints require a Bearer JWT and appropriate role/ownership checks. Queue endpoints use clinic and/or doctor query parameters; active visits use clinicId and userId.
+
+## Testing and build
+
+```powershell
+# From clinic-backend
+.\mvnw.cmd test
 ```
 
-Start the development server:
-
 ```bash
-npm run dev
+# From frontend
+npm run build
+npm run lint
 ```
 
-Frontend runs at:
+The original repository contains a Spring context smoke test. Expanded unit, integration, authorization and concurrency tests are planned; no automated pass count or coverage is claimed. Use a separate test database for integration tests.
 
-`http://localhost:5173`
+## Security and limitations
 
-## User Roles
+- Clinic-level access checks and doctor ownership checks on consultation actions.
+- Transactional updates and database integrity constraints.
+- Keep local secrets out of version control.
+- Production security review, audit logging, backup strategy, HTTPS and medical-data privacy safeguards are pending.
+- Use synthetic patient data for demonstrations. This MVP is not certified or ready for clinical production use.
 
-The application currently implements three primary roles:
+## Roadmap
 
-| Role | Main Responsibilities |
-|---|---|
-| OWNER | Clinic operations, doctor management and settings |
-| RECEPTION | Patient registration and queue operations |
-| DOCTOR | Patient queue and consultation workflows |
-
-Access to backend resources is protected through authentication, role checks and clinic-level authorization.
-
-## Security
-
-Security mechanisms implemented include:
-
-- JWT authentication.
-- Spring Security integration.
-- Role-based endpoint authorization.
-- Clinic-level resource access checks.
-- Protected frontend routes.
-- Environment-based configuration for sensitive credentials.
-
-**Security note:** Never commit `.env`, database passwords, JWT secrets, private keys or production credentials.
-
-## Current Development Status
-
-Core frontend and backend modules have been implemented and integrated.
-
-The following areas are undergoing continued integration testing and refinement:
-
-- Complete doctor consultation workflow.
-- Queue operation edge cases.
-- Role-based authorization testing.
-- Waiting-room display refinements.
-- Additional validation and error handling.
-- Deployment and production configuration.
-
-## Future Enhancements
-
-- Online patient appointment booking.
-- Live queue updates.
-- SMS and WhatsApp notifications.
-- Advanced clinic analytics and reports.
-- Multi-clinic management.
-- Production deployment and monitoring.
+- Automated unit and integration testing
+- Reproducible database migrations and demo provisioning
+- Docker containerization and deployment
+- Structured digital prescriptions and printable PDFs
+- Appointment scheduling and notifications
 
 ## Author
 
-**Manas Bhat**
-
-GitHub: [@ManasBhat3166](https://github.com/ManasBhat3166)
-
-Project: [ClinicFlow](https://github.com/ManasBhat3166/ClinicFlow)
-
----
-
-*ClinicFlow – Simplifying Clinic Operations, One Queue at a Time.*
+**Manas Bhat** — [GitHub](https://github.com/ManasBhat3166)
