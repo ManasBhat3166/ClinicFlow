@@ -24,6 +24,7 @@ import jakarta.persistence.PersistenceContext;
 public class VisitService {
 
     private final VisitRepository visitRepository;
+    private final com.clinic.prescription.PrescriptionService prescriptionService;
     private final TokenRepository tokenRepository;
     private final DoctorRepository doctorRepository;
     private final VisitNoteRepository visitNoteRepository;
@@ -35,7 +36,9 @@ public class VisitService {
             VisitRepository visitRepository,
             TokenRepository tokenRepository,
             DoctorRepository doctorRepository,
-            VisitNoteRepository visitNoteRepository) {
+            VisitNoteRepository visitNoteRepository,
+            com.clinic.prescription.PrescriptionService prescriptionService) {
+        this.prescriptionService = prescriptionService;
 
         this.visitRepository = visitRepository;
         this.tokenRepository = tokenRepository;
@@ -141,6 +144,8 @@ public class VisitService {
             throw new RuntimeException(
                     "Token is not IN_PROGRESS");
         }
+
+        prescriptionService.ensureReadyToComplete(visitId);
 
         visit.setCompletedAt(LocalDateTime.now());
 
