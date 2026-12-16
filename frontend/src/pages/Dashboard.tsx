@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import {
   Users, Stethoscope, Clock3,
   CheckCircle2, RefreshCw
@@ -15,41 +15,85 @@ export default function Dashboard() {
   const [doctors, setDoctors] = useState<Doctor[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const loadingLock = useRef(false)
 
-  async function load() {
-    setLoading(true)
-    setError('')
+  async function load(silent = false) {
+
+    if (!user || loadingLock.current) return
+
+    loadingLock.current = true
+
+    if (!silent) {
+      setLoading(true)
+      setError('')
+    }
 
     try {
+
       const requests = [
         api.get('/tokens/clinic-queue', {
-          params: { clinicId: user?.clinicId }
-        })
+          params: { clinicId: user.clinicId }
+        }),
+        api.get(`/doctors/clinic/${user.clinicId}`)
       ]
-
-      if (user?.role !== 'DOCTOR') {
-        requests.push(
-          api.get(`/doctors/clinic/${user?.clinicId}`)
-        )
-      }
 
       const results = await Promise.all(requests)
 
-      setQueue(results[0].data || [])
-      setDoctors(results[1]?.data || [])
+      const allTokens: Token[] = results[0].data || []
+      const allDoctors: Doctor[] = results[1].data || []
+
+      if (user.role === 'DOCTOR') {
+
+        const doctor = allDoctors.find(
+          d => d.userId === user.userId
+        )
+
+        setQueue(
+          allTokens.filter(
+            token => token.doctorId === doctor?.id
+          )
+        )
+
+        setDoctors(doctor ? [doctor] : [])
+
+      } else {
+
+        setQueue(allTokens)
+        setDoctors(allDoctors)
+      }
+
+      setError('')
+
     } catch (err: any) {
+
       setError(
         err.response?.data?.message ||
         'Unable to load dashboard data.'
       )
+
     } finally {
-      setLoading(false)
+
+      loadingLock.current = false
+
+      if (!silent) setLoading(false)
     }
   }
 
   useEffect(() => {
+
     load()
-  }, [user?.clinicId])
+
+    const interval = window.setInterval(() => {
+
+      if (!document.hidden) {
+        load(true)
+      }
+
+    }, 5000)
+
+    return () => window.clearInterval(interval)
+
+  }, [user?.clinicId, user?.userId])
 
   const waiting = queue.filter(
     t => t.status === 'WAITING'
@@ -68,10 +112,19 @@ export default function Dashboard() {
       <div className="page-heading">
         <div>
           <h1>Overview</h1>
-          <p>Here's what's happening at your clinic today.</p>
+          <p> 
+            {user?.role === 'DOCTOR'
+              ? 'Your patient activity today.'
+              : "Here's what's happening at your clinic today."}
+            {' '}Auto-refresh every 5 seconds.
+          </p>
         </div>
 
-        <button className="button secondary" onClick={load}>
+        <button
+          className="button secondary"
+          onClick={() => load()}
+          disabled={loading}
+        >
           <RefreshCw size={16} /> Refresh
         </button>
       </div>

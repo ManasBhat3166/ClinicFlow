@@ -1184,3 +1184,37 @@ tbody tr:last-child td {
     flex-basis: 100%;
   }
 }
+
+.consultation-patient {
+  margin-top: 20px;
+  padding: 20px;
+  background: #f0f7f6;
+  border: 1px solid #dce9e7;
+  border-radius: 12px;
+}
+
+.consultation-patient h4 {
+  margin: 0 0 15px;
+  color: #147d73;
+}
+
+.consultation-patient p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.button.complete-consultation {
+  background: #16a34a;
+  color: white;
+  border: none;
+  margin-top: 8px;
+}
+
+.button.complete-consultation:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.button.complete-consultation:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
