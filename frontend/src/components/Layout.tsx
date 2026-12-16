@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ClipboardList,
   Receipt,
+  ChartNoAxesCombined,
   Settings,
   Monitor,
   LogOut,
@@ -63,6 +64,12 @@ export default function Layout() {
       label: 'Billing & Receipts',
       icon: Receipt,
       roles: ['OWNER', 'RECEPTION']
+    },
+    {
+      to: '/reports',
+      label: 'Reports & Analytics',
+      icon: ChartNoAxesCombined,
+      roles: ['OWNER']
     },
     {
       to: '/waiting-room',
