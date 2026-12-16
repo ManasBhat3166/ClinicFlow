@@ -6,6 +6,7 @@ import {
   Users,
   Stethoscope,
   ListOrdered,
+  CalendarDays,
   ClipboardList,
   Settings,
   Monitor,
@@ -36,6 +37,12 @@ export default function Layout() {
       to: '/doctors',
       label: 'Doctors',
       icon: Stethoscope,
+      roles: ['OWNER', 'DOCTOR', 'RECEPTION']
+    },
+    {
+      to: '/appointments',
+      label: 'Appointments',
+      icon: CalendarDays,
       roles: ['OWNER', 'DOCTOR', 'RECEPTION']
     },
     {
@@ -94,6 +101,8 @@ export default function Layout() {
               <NavLink
                 key={to}
                 to={to}
+                aria-label={label}
+                title={label}
                 end={to === '/'}
                 className={({ isActive }) =>
                   `nav-link ${isActive ? 'active' : ''}`
@@ -122,9 +131,11 @@ export default function Layout() {
           <button
             className="logout-button"
             onClick={logout}
+            aria-label="Sign out"
+            title="Sign out"
           >
             <LogOut size={17} />
-            Sign out
+            <span>Sign out</span>
           </button>
 
         </div>

@@ -1,0 +1,105 @@
+/* Appointment workspace: inherits MediQueue's navy/teal palette and panel styling. */
+.appointments-page { min-width: 0; }
+.appt-heading .button { white-space: nowrap; }
+.appt-heading-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.appt-heading-actions .appt-jump { display: none; }
+.appt-summary .stat-card { min-width: 0; }
+.appt-summary .stat-label { min-height: 2em; }
+.appt-workspace {
+  display: grid;
+  grid-template-columns: minmax(260px, .9fr) minmax(0, 1.7fr);
+  gap: 18px;
+  align-items: start;
+}
+.appt-workspace.read-only { grid-template-columns: minmax(0, 1fr); }
+.appt-workspace > .panel { min-width: 0; margin: 0; }
+.appt-form { scroll-margin-top: 16px; }
+.appt-form-icon {
+  color: var(--teal); background: #e8f2f1; display: grid; place-items: center;
+  width: 37px; height: 37px; flex: 0 0 37px; border-radius: 10px;
+}
+.appt-fields { display: grid; gap: 14px; }
+.appointments-page .field { min-width: 0; font-size: 12px; }
+.appointments-page .field input,
+.appointments-page .field select,
+.appointments-page .field textarea {
+  min-width: 0; min-height: 41px; max-width: 100%; font-size: 13px;
+}
+.appointments-page textarea { resize: vertical; }
+.appt-search { position: relative; display: block; }
+.appt-search svg { position: absolute; top: 13px; left: 10px; color: var(--muted); pointer-events: none; }
+.appt-search input { padding-left: 32px !important; }
+.appt-help { margin: -6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.appt-register { display: inline-flex; gap: 6px; align-items: center; color: var(--teal); font-size: 12px; font-weight: 650; width: fit-content; }
+.appt-register:hover, .appt-token:hover, .appt-message a:hover { text-decoration: underline; }
+.appt-edit-context { display: grid; gap: 6px; background: #f0f7f6; border: 1px solid #dce9e7; padding: 12px; border-radius: 8px; overflow-wrap: anywhere; }
+.appt-edit-context strong { font-size: 13px; color: var(--ink); }
+.appt-edit-context span { font-size: 11px; color: var(--muted); }
+.appt-list-head { flex-wrap: wrap; gap: 9px; }
+.appt-day-nav { display: flex; gap: 5px; align-items: center; }
+.appt-day-nav .button { min-height: 37px; padding: 9px 11px; }
+.appt-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+.appt-rows { display: grid; gap: 9px; }
+.appt-row {
+  min-width: 0; display: grid; grid-template-columns: minmax(95px, auto) minmax(0,1fr) auto;
+  gap: 12px; align-items: start; padding: 14px 12px; border: 1px solid var(--line); border-radius: 9px;
+}
+.appt-time { display: flex; align-items: center; gap: 6px; color: var(--teal); font-size: 12px; white-space: nowrap; }
+.appt-time svg { flex: 0 0 auto; }
+.appt-person { min-width: 0; display: grid; gap: 5px; overflow-wrap: anywhere; }
+.appt-person strong { font-size: 13px; color: var(--ink); }
+.appt-person span, .appt-person small { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.appt-person small { color: #526b74; white-space: pre-wrap; }
+.appt-status { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; }
+.appt-badge { text-transform: capitalize; white-space: nowrap; font-size: 10px; }
+.appt-badge.booked { color: #805c19; background: #fff4df; }
+.appt-badge.checked_in { color: #396aa1; background: #eaf1fc; }
+.appt-token { font-size: 11px; color: var(--teal); font-weight: 700; text-align: right; white-space: nowrap; }
+.appt-actions { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 7px; border-top: 1px solid var(--line); padding-top: 10px; }
+.appt-actions .button { min-height: 35px; padding: 7px 10px; font-size: 11px; }
+.appt-danger { background: #fff0ef; color: #a8433d; }
+.appt-danger:hover:not(:disabled) { background: #fbe1df; }
+.appt-empty { display: grid; justify-items: center; text-align: center; gap: 9px; padding: 38px 10px; color: var(--muted); }
+.appt-empty svg { color: var(--teal); }
+.appt-empty strong { color: var(--ink); font-size: 14px; }
+.appt-empty p { margin: 0; max-width: 300px; font-size: 12px; line-height: 1.5; }
+.appt-message a, .appointments-page .alert button { font-weight: 750; text-decoration: underline; color: inherit; }
+.appointments-page .button:focus-visible, .appointments-page a:focus-visible,
+.appointments-page input:focus-visible, .appointments-page select:focus-visible,
+.appointments-page textarea:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 1250px) {
+  .appt-workspace { grid-template-columns: minmax(230px,.9fr) minmax(0,1.5fr); gap: 12px; }
+  .appt-row { grid-template-columns: minmax(0,1fr) auto; }
+  .appt-time { grid-column: 1/-1; }
+}
+@media (max-width: 1030px) {
+  .appt-workspace { grid-template-columns: minmax(0,1fr); }
+  .appt-heading-actions .appt-jump { display: inline-flex; }
+  .appt-list { order: -1; }
+  .appt-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .appt-fields .appt-edit-context, .appt-fields .alert, .appt-fields .appt-help,
+  .appt-fields .appt-register, .appt-fields > .button, .appt-fields label:has(textarea) { grid-column: 1/-1; }
+}
+@media (max-width: 600px) {
+  .appt-fields, .appt-filters { grid-template-columns: minmax(0,1fr); }
+  .appt-heading-actions { width: 100%; }
+  .appt-heading-actions .button { flex: 1; white-space: normal; min-height: 44px; }
+  .appt-summary { gap: 8px; }
+  .appt-summary .stat-card { padding: 12px 10px; }
+  .appt-summary .stat-icon { width: 30px; height: 30px; margin-bottom: 9px; }
+  .appt-summary .stat-label { font-size: 10px; line-height: 1.4; min-height: 0; }
+  .appt-row { grid-template-columns: minmax(0,1fr); gap: 9px; padding: 12px; }
+  .appt-time { grid-column: auto; }
+  .appt-status { align-items: flex-start; flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .appt-token { text-align: left; }
+  .appt-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .appt-actions .button { min-height: 44px; padding: 8px 5px; white-space: normal; overflow-wrap: anywhere; }
+  .appt-day-nav { width: 100%; }
+  .appt-day-nav .button { flex: 1; min-height: 44px; }
+  .appointments-page .field input, .appointments-page .field select,
+  .appointments-page .field textarea { font-size: 16px; min-height: 44px; }
+  .appt-fields > .button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .appointments-page * { scroll-behavior: auto; transition: none; }
+}
