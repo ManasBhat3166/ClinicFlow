@@ -8,6 +8,7 @@ import {
   ListOrdered,
   CalendarDays,
   ClipboardList,
+  Receipt,
   Settings,
   Monitor,
   LogOut,
@@ -56,6 +57,12 @@ export default function Layout() {
       label: 'Consultations',
       icon: ClipboardList,
       roles: ['OWNER', 'DOCTOR']
+    },
+    {
+      to: '/billing',
+      label: 'Billing & Receipts',
+      icon: Receipt,
+      roles: ['OWNER', 'RECEPTION']
     },
     {
       to: '/waiting-room',
