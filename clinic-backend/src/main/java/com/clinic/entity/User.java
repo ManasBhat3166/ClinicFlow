@@ -36,6 +36,9 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "session_version", nullable = false, insertable = false, updatable = false)
+    private Long sessionVersion;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -97,6 +100,10 @@ public class User {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public Long getSessionVersion() {
+        return sessionVersion;
     }
 
     public LocalDateTime getCreatedAt() {

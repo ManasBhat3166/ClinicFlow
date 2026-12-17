@@ -1,3 +1,5 @@
+import PrescriptionPanel from '../components/PrescriptionPanel'
+import MedicalHistory from '../components/MedicalHistory'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
@@ -17,6 +19,7 @@ export default function Visits() {
   const [tokenId, setTokenId] = useState('')
   const [visitId, setVisitId] = useState('')
   const [notesSaved, setNotesSaved] = useState(false)
+  const [prescriptionBlocked, setPrescriptionBlocked] = useState(true)
   const [savingNotes, setSavingNotes] = useState(false)
   const [completingVisit, setCompletingVisit] = useState(false)
   const [restoringVisit, setRestoringVisit] = useState(true)
@@ -103,6 +106,7 @@ export default function Visits() {
 
         const visit = activeVisits[0]
 
+        setPrescriptionBlocked(true)
         setVisitId(String(visit.id))
         setTokenId(String(visit.tokenId))
         setPatientId(String(visit.patientId))
@@ -218,7 +222,7 @@ export default function Visits() {
 
   async function complete(id: number) {
 
-    if (completingVisit || !notesSaved || restoringVisit || notesLoadFailed
+    if (prescriptionBlocked || completingVisit || !notesSaved || restoringVisit || notesLoadFailed
         || Number(visitId) !== id) return
 
     setCompletingVisit(true)
@@ -236,6 +240,7 @@ export default function Visits() {
         )
       )
 
+      setPrescriptionBlocked(true)
       setVisitId('')
       setTokenId('')
       setPatientId('')
@@ -361,7 +366,7 @@ export default function Visits() {
               <button
                 type="button"
                 className="button complete-consultation full"
-                disabled={!notesSaved || completingVisit || restoringVisit || notesLoadFailed}
+                disabled={prescriptionBlocked || !notesSaved || completingVisit || restoringVisit || notesLoadFailed}
                 onClick={() => {
                   if (window.confirm('Are you sure you want to complete this consultation?')) {
                     complete(Number(visitId))
@@ -375,6 +380,17 @@ export default function Visits() {
         </div>
       </div>
 
+      {user?.role === 'DOCTOR' && visitId && (
+        <>
+          {prescriptionBlocked && <p role="status" className="rx-error">Finish loading, finalize or discard the prescription before completing the consultation.</p>}
+          <PrescriptionPanel key={visitId} visitId={Number(visitId)}
+            disabled={completingVisit} onBlockingChange={setPrescriptionBlocked} />
+        </>
+      )}
+
+      {user?.role === 'DOCTOR' ? (
+        <MedicalHistory key={user.userId} patients={patients} activePatientId={activePatientId} />
+      ) : (
       <div className="panel">
         <h3>Patient visit history</h3>
 
@@ -438,6 +454,7 @@ export default function Visits() {
           </div>
         )}
       </div>
+      )}
     </>
   )
 }

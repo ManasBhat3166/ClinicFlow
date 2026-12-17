@@ -1,6 +1,9 @@
 package com.clinic.controller;
 
 import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.Map;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,6 +30,11 @@ public class TokenController {
 
     public TokenController(TokenService tokenService) {
         this.tokenService = tokenService;
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String,String>> statusError(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message", ex.getReason()==null?"Token operation failed.":ex.getReason()));
     }
 
     @PreAuthorize("hasAnyRole('OWNER', 'RECEPTION') and @clinicAccessService.hasClinicAccess(#p0.clinicId)")

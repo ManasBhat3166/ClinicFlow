@@ -1218,3 +1218,28 @@ tbody tr:last-child td {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Keep compact navigation usable when more modules are installed. */
+.sidebar { overflow-y: auto; overscroll-behavior: contain; }
+.sidebar nav { flex-shrink: 0; }
+.sidebar-bottom { flex-shrink: 0; }
+@media (max-width: 760px) {
+  .sidebar .logout-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+    padding: 10px 0;
+  }
+  .sidebar .logout-button span { display: none; }
+  .topbar > div:first-child { min-width: 0; }
+  .topbar h2 { overflow-wrap: anywhere; }
+  .topbar-right, .top-avatar { flex-shrink: 0; }
+  .top-avatar { margin-left: 4px; }
+  .footer { flex-wrap: wrap; gap: 8px; }
+}
+
+/* Clinic profile: long names must not push the header off-screen. */
+.topbar > div:first-child { min-width: 0; }
+.clinic-workspace-name { display: block; max-width: min(52vw, 520px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

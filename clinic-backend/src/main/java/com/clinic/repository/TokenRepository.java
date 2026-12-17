@@ -10,6 +10,9 @@ import com.clinic.entity.Token;
 
 public interface TokenRepository extends JpaRepository<Token, Long> {
 
+    boolean existsByClinicIdAndDoctorIdAndPatientIdAndTokenDateAndStatusIn(
+            Long clinicId, Long doctorId, Long patientId, LocalDate tokenDate, List<String> statuses);
+
     long countByClinicIdAndTokenDateAndStatus(
         Long clinicId,
         LocalDate tokenDate,

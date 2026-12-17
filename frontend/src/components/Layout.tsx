@@ -6,18 +6,28 @@ import {
   Users,
   Stethoscope,
   ListOrdered,
+  CalendarDays,
   ClipboardList,
+  Receipt,
+  ChartNoAxesCombined,
   Settings,
+  UserCog,
   Monitor,
   LogOut,
   HeartPulse
 } from 'lucide-react'
 
 import { useAuth } from '../context/AuthContext'
+import { ClinicProfileProvider, useClinicProfile } from '../context/ClinicProfileContext'
 
 export default function Layout() {
+  return <ClinicProfileProvider><ClinicLayout /></ClinicProfileProvider>
+}
+
+function ClinicLayout() {
 
   const { user, logout } = useAuth()
+  const { profile } = useClinicProfile()
 
   const links = [
     {
@@ -39,6 +49,12 @@ export default function Layout() {
       roles: ['OWNER', 'DOCTOR', 'RECEPTION']
     },
     {
+      to: '/appointments',
+      label: 'Appointments',
+      icon: CalendarDays,
+      roles: ['OWNER', 'DOCTOR', 'RECEPTION']
+    },
+    {
       to: '/queue',
       label: 'Queue Management',
       icon: ListOrdered,
@@ -51,10 +67,28 @@ export default function Layout() {
       roles: ['OWNER', 'DOCTOR']
     },
     {
+      to: '/billing',
+      label: 'Billing & Receipts',
+      icon: Receipt,
+      roles: ['OWNER', 'RECEPTION']
+    },
+    {
+      to: '/reports',
+      label: 'Reports & Analytics',
+      icon: ChartNoAxesCombined,
+      roles: ['OWNER']
+    },
+    {
       to: '/waiting-room',
       label: 'Waiting Room',
       icon: Monitor,
       roles: ['OWNER', 'DOCTOR', 'RECEPTION']
+    },
+    {
+      to: '/staff',
+      label: 'Staff & access',
+      icon: UserCog,
+      roles: ['OWNER']
     },
     {
       to: '/settings',
@@ -94,6 +128,8 @@ export default function Layout() {
               <NavLink
                 key={to}
                 to={to}
+                aria-label={label}
+                title={label}
                 end={to === '/'}
                 className={({ isActive }) =>
                   `nav-link ${isActive ? 'active' : ''}`
@@ -122,9 +158,11 @@ export default function Layout() {
           <button
             className="logout-button"
             onClick={logout}
+            aria-label="Sign out"
+            title="Sign out"
           >
             <LogOut size={17} />
-            Sign out
+            <span>Sign out</span>
           </button>
 
         </div>
@@ -136,8 +174,8 @@ export default function Layout() {
         <header className="topbar">
 
           <div>
-            <span className="topbar-label">
-              CLINIC WORKSPACE
+            <span className="topbar-label clinic-workspace-name" title={profile?.name}>
+              {profile?.name || 'CLINIC WORKSPACE'}
             </span>
 
             <h2>

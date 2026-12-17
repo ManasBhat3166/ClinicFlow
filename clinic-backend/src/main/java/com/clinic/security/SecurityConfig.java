@@ -1,6 +1,8 @@
 package com.clinic.security;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
+import com.clinic.delivery.BrowserPages;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -42,9 +44,17 @@ public class SecurityConfig {
                     "/api/auth/login",
                     "/api/health"
                 ).permitAll()
+                .requestMatchers(HttpMethod.GET, BrowserPages.PUBLIC_PAGES).permitAll()
+                .requestMatchers(HttpMethod.HEAD, BrowserPages.PUBLIC_PAGES).permitAll()
                 .anyRequest().authenticated()
             )
 
+            .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, failure) -> {
+                response.setStatus(401);
+                response.setContentType("application/json");
+                response.setHeader("Cache-Control", "no-store");
+                response.getWriter().write("{\"message\":\"Sign in again.\"}");
+            }))
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
 

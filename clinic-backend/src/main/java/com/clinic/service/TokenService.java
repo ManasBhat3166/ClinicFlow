@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.clinic.dto.TokenRequest;
@@ -75,6 +77,21 @@ public class TokenService {
     // Generate a new token
     @Transactional
     public Token generateToken(TokenRequest request) {
+        return generateTokenInternal(request, false);
+    }
+
+    // Called only by the appointment service, within the check-in transaction.
+    @Transactional
+    public Token generateAppointmentToken(Long clinicId, Long patientId, Long doctorId) {
+        TokenRequest request = new TokenRequest();
+        request.setClinicId(clinicId);
+        request.setPatientId(patientId);
+        request.setDoctorId(doctorId);
+        request.setSource("APPOINTMENT");
+        return generateTokenInternal(request, true);
+    }
+
+    private Token generateTokenInternal(TokenRequest request, boolean appointment) {
 
         // Lock the doctor record while generating a token
         Doctor doctor = doctorRepository.findByIdForUpdate(request.getDoctorId())
@@ -97,7 +114,7 @@ public class TokenService {
 
         String source = request.getSource().toUpperCase();
 
-        if (!source.equals("WALK_IN") && !source.equals("ONLINE")) {
+        if (!appointment && !source.equals("WALK_IN") && !source.equals("ONLINE")) {
             throw new RuntimeException("Source must be WALK_IN or ONLINE");
         }
 
@@ -106,6 +123,12 @@ public class TokenService {
         }
 
         LocalDate today = LocalDate.now();
+        if (appointment && tokenRepository.existsByClinicIdAndDoctorIdAndPatientIdAndTokenDateAndStatusIn(
+                request.getClinicId(), request.getDoctorId(), request.getPatientId(), today,
+                List.of("WAITING", "CALLED", "IN_PROGRESS"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This patient already has an active token for this doctor. Resolve that token before check-in.");
+        }
 
         Token lastToken = tokenRepository
                 .findTopByClinicIdAndDoctorIdAndTokenDateOrderByTokenNumberDesc(
@@ -254,14 +277,14 @@ public class TokenService {
                         "Clinic settings not found"));
 
         if (!Boolean.TRUE.equals(settings.getOnlineBooking())) {
-            throw new RuntimeException("Online booking is disabled");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Online booking is disabled in Clinic Settings.");
         }
 
         long totalTokens = tokenRepository.countByClinicIdAndTokenDate(
                 clinicId, LocalDate.now());
 
         if (totalTokens >= settings.getDailyTokenLimit()) {
-            throw new RuntimeException("Daily token limit reached");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Daily token limit reached.");
         }
 
         LocalTime currentTime = LocalTime.now();
@@ -269,7 +292,7 @@ public class TokenService {
         if (settings.getOpdStart() == null || settings.getOpdEnd() == null
                 || currentTime.isBefore(settings.getOpdStart())
                 || currentTime.isAfter(settings.getOpdEnd())) {
-            throw new RuntimeException("Online booking is outside OPD hours");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Online booking is outside configured OPD hours.");
         }
     }
 

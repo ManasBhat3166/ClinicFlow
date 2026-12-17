@@ -1,0 +1,12 @@
+.clinic-profile-panel { margin-bottom: 20px; min-width: 0; }
+.clinic-profile-panel h3 { display:flex;gap:8px;align-items:center; }
+.clinic-profile-panel h3 svg { color:#187b74;flex-shrink:0; }
+.clinic-profile-form { display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px; }
+.clinic-profile-form .field input,.clinic-profile-form .field textarea { width:100%;min-width:0;box-sizing:border-box; }
+.clinic-profile-address,.clinic-profile-actions { grid-column:1/-1; }
+.clinic-profile-actions { display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end; }
+.clinic-profile-panel button:disabled { opacity:.55;cursor:not-allowed; }
+.clinic-profile-error,.clinic-profile-success { margin:15px 0 0;padding:12px 15px;border-radius:10px;overflow-wrap:anywhere; }
+.clinic-profile-error { background:#fff0f0;color:#982c2c; }
+.clinic-profile-success { background:#e4f5ee;color:#176748; }
+@media(max-width:600px){.clinic-profile-form {grid-template-columns:1fr}.clinic-profile-actions .button{flex:1}}

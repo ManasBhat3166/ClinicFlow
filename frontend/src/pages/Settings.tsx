@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import type { ClinicSetting } from '../types'
+import ClinicProfileForm from '../components/ClinicProfileForm'
 
 export default function Settings() {
   const { user } = useAuth()
@@ -46,10 +47,11 @@ export default function Settings() {
       <div className="page-heading">
         <div>
           <h1>Clinic settings</h1>
-          <p>Configure online booking and daily OPD hours.</p>
+          <p>Manage your clinic profile, online booking and daily OPD hours.</p>
         </div>
       </div>
 
+      <ClinicProfileForm />
       {loading ? (
         <div className="loading">Loading settings...</div>
       ) : (
