@@ -18,10 +18,16 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../context/AuthContext'
+import { ClinicProfileProvider, useClinicProfile } from '../context/ClinicProfileContext'
 
 export default function Layout() {
+  return <ClinicProfileProvider><ClinicLayout /></ClinicProfileProvider>
+}
+
+function ClinicLayout() {
 
   const { user, logout } = useAuth()
+  const { profile } = useClinicProfile()
 
   const links = [
     {
@@ -168,8 +174,8 @@ export default function Layout() {
         <header className="topbar">
 
           <div>
-            <span className="topbar-label">
-              CLINIC WORKSPACE
+            <span className="topbar-label clinic-workspace-name" title={profile?.name}>
+              {profile?.name || 'CLINIC WORKSPACE'}
             </span>
 
             <h2>

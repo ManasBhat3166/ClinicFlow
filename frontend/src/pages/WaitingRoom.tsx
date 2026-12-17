@@ -6,6 +6,7 @@ import {
 
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useClinicProfile } from '../context/ClinicProfileContext'
 import type { Doctor, Token } from '../types'
 import './waiting-room.css'
 
@@ -27,6 +28,7 @@ const time = (date: Date) => date.toLocaleTimeString('en-IN', { hour: '2-digit',
 
 export default function WaitingRoom() {
   const { user } = useAuth()
+  const { profile } = useClinicProfile()
   const clinicId = user?.clinicId
   const board = useRef<HTMLDivElement>(null)
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
@@ -198,7 +200,7 @@ export default function WaitingRoom() {
         <header className="waiting-board-header">
           <div className="waiting-board-brand">
             <span className="waiting-board-logo"><HeartPulse size={27} aria-hidden="true" /></span>
-            <div><strong>MediQueue</strong><span>WAITING ROOM</span></div>
+            <div><strong title={profile?.name}>{profile?.name || 'MediQueue'}</strong><span>WAITING ROOM</span></div>
           </div>
           <div className="waiting-board-controls">
             <div className="waiting-board-connect">

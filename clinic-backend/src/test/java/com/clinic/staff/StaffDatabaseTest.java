@@ -12,7 +12,7 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
-@EnabledIfEnvironmentVariable(named="SPRING_DATASOURCE_URL",matches="jdbc:postgresql://localhost:5432/clinicflow_phase8_test")
+@EnabledIfEnvironmentVariable(named="SPRING_DATASOURCE_URL",matches="jdbc:postgresql://localhost:5432/clinicflow_phase[89]_test")
 class StaffDatabaseTest {
     @Test void lifecycleRevocationIsolationAndAudit() throws Exception {
         try(var connection=DriverManager.getConnection(System.getenv("SPRING_DATASOURCE_URL"),
@@ -20,7 +20,7 @@ class StaffDatabaseTest {
             connection.setAutoCommit(false);
             try {
                 var jdbc=new JdbcTemplate(new SingleConnectionDataSource(connection,true));
-                assertEquals("clinicflow_phase8_test",jdbc.queryForObject("SELECT current_database()",String.class));
+                assertTrue(java.util.Set.of("clinicflow_phase8_test","clinicflow_phase9_test").contains(jdbc.queryForObject("SELECT current_database()",String.class)));
                 var bcrypt=new BCryptPasswordEncoder();
                 String ownerPassword="synthetic-owner-passphrase";
                 long clinic=jdbc.queryForObject("INSERT INTO public.clinics(name) VALUES('Staff test clinic') RETURNING id",Long.class);

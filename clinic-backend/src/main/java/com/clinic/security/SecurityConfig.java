@@ -1,6 +1,8 @@
 package com.clinic.security;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
+import com.clinic.delivery.BrowserPages;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -42,6 +44,8 @@ public class SecurityConfig {
                     "/api/auth/login",
                     "/api/health"
                 ).permitAll()
+                .requestMatchers(HttpMethod.GET, BrowserPages.PUBLIC_PAGES).permitAll()
+                .requestMatchers(HttpMethod.HEAD, BrowserPages.PUBLIC_PAGES).permitAll()
                 .anyRequest().authenticated()
             )
 

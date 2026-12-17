@@ -10,6 +10,7 @@ public class ClinicRequest {
     @Size(max = 150)
     private String name;
 
+    @Size(max = 1000)
     private String address;
 
     @Size(max = 15)

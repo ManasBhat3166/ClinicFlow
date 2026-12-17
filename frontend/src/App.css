@@ -1239,3 +1239,7 @@ tbody tr:last-child td {
   .top-avatar { margin-left: 4px; }
   .footer { flex-wrap: wrap; gap: 8px; }
 }
+
+/* Clinic profile: long names must not push the header off-screen. */
+.topbar > div:first-child { min-width: 0; }
+.clinic-workspace-name { display: block; max-width: min(52vw, 520px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

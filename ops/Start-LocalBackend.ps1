@@ -6,7 +6,7 @@ param(
     [switch]$Test
 )
 $ErrorActionPreference = 'Stop'
-if ($Test -and $Database -ne 'clinicflow_phase8_test') { throw 'Tests require -Database clinicflow_phase8_test -Test.' }
+if ($Test -and $Database -notin @('clinicflow_phase8_test','clinicflow_phase9_test')) { throw 'Tests require -Database clinicflow_phase8_test or clinicflow_phase9_test with -Test.' }
 $backend = Join-Path (Split-Path -Parent $PSScriptRoot) 'clinic-backend'
 if (-not (Test-Path -LiteralPath (Join-Path $backend 'pom.xml'))) { throw 'Run the script from the installed ClinicFlow ops directory.' }
 $keys = @('SPRING_DATASOURCE_URL','SPRING_DATASOURCE_USERNAME','SPRING_DATASOURCE_PASSWORD','JWT_SECRET','APP_JWT_EXPIRATION','SPRING_JPA_HIBERNATE_DDL_AUTO','SPRING_JPA_SHOW_SQL','SERVER_ADDRESS','APP_CORS_ALLOWED_ORIGINS','SERVER_ERROR_INCLUDE_MESSAGE','MAVEN_OPTS')
