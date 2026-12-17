@@ -30,7 +30,8 @@ public class JwtService {
             String mobile,
             Long userId,
             Long clinicId,
-            String role) {
+            String role,
+            Long sessionVersion) {
 
         Date issuedAt = new Date();
         Date expirationDate = new Date(
@@ -42,6 +43,7 @@ public class JwtService {
                 .claim("userId", userId)
                 .claim("clinicId", clinicId)
                 .claim("role", role)
+                .claim("sessionVersion", sessionVersion)
                 .issuedAt(issuedAt)
                 .expiration(expirationDate)
                 .signWith(getSigningKey())

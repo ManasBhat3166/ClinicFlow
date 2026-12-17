@@ -45,6 +45,12 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
 
+            .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, failure) -> {
+                response.setStatus(401);
+                response.setContentType("application/json");
+                response.setHeader("Cache-Control", "no-store");
+                response.getWriter().write("{\"message\":\"Sign in again.\"}");
+            }))
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
 

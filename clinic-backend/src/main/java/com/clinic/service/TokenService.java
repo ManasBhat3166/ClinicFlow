@@ -277,14 +277,14 @@ public class TokenService {
                         "Clinic settings not found"));
 
         if (!Boolean.TRUE.equals(settings.getOnlineBooking())) {
-            throw new RuntimeException("Online booking is disabled");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Online booking is disabled in Clinic Settings.");
         }
 
         long totalTokens = tokenRepository.countByClinicIdAndTokenDate(
                 clinicId, LocalDate.now());
 
         if (totalTokens >= settings.getDailyTokenLimit()) {
-            throw new RuntimeException("Daily token limit reached");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Daily token limit reached.");
         }
 
         LocalTime currentTime = LocalTime.now();
@@ -292,7 +292,7 @@ public class TokenService {
         if (settings.getOpdStart() == null || settings.getOpdEnd() == null
                 || currentTime.isBefore(settings.getOpdStart())
                 || currentTime.isAfter(settings.getOpdEnd())) {
-            throw new RuntimeException("Online booking is outside OPD hours");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Online booking is outside configured OPD hours.");
         }
     }
 

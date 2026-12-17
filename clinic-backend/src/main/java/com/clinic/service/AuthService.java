@@ -2,6 +2,8 @@ package com.clinic.service;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.clinic.dto.LoginRequest;
 import com.clinic.dto.LoginResponse;
@@ -25,6 +27,14 @@ public class AuthService {
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
+    private boolean passwordMatches(String password, String hash) {
+        try {
+            return password != null && hash != null && passwordEncoder.matches(password, hash);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
     public LoginResponse login(LoginRequest request) {
 
         User user = userRepository
@@ -33,24 +43,23 @@ public class AuthService {
                         request.getMobile()
                 )
                 .orElseThrow(() ->
-                        new RuntimeException("Invalid mobile number or password"));
+                        new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid mobile number or password"));
 
         if (!user.isActive()) {
-            throw new RuntimeException("User account is inactive");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid mobile number or password");
         }
 
-        if (!passwordEncoder.matches(
-                request.getPassword(),
-                user.getPasswordHash())) {
+        if (!passwordMatches(request.getPassword(), user.getPasswordHash())) {
 
-            throw new RuntimeException("Invalid mobile number or password");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid mobile number or password");
         }
 
         String token = jwtService.generateToken(
                 user.getMobile(),
                 user.getId(),
                 user.getClinicId(),
-                user.getRole()
+                user.getRole(),
+                user.getSessionVersion()
         );
 
         return new LoginResponse(

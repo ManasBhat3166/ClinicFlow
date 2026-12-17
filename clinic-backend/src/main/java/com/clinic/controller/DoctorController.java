@@ -62,7 +62,7 @@ public class DoctorController {
     }
 
     // Activate or deactivate doctor
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasRole('OWNER') and @clinicAccessService.hasDoctorAccess(#p0)")
     @PatchMapping("/{id}/status")
     public Doctor updateDoctorStatus(
             @PathVariable Long id,

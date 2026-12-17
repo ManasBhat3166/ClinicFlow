@@ -14,7 +14,7 @@ import com.clinic.security.AuthenticatedUser;
 
 /** Only run against the explicit, disposable local Phase 7 database.
  *  Exercises the actual JDBC mappings and SQL, with rolled-back synthetic records. */
-@EnabledIfEnvironmentVariable(named="SPRING_DATASOURCE_URL",matches="jdbc:postgresql://localhost:5432/clinicflow_phase7_test")
+@EnabledIfEnvironmentVariable(named="SPRING_DATASOURCE_URL",matches="jdbc:postgresql://localhost:5432/clinicflow_phase[78]_test")
 class ReportDatabaseTest {
     @Test void exactReportsWithIsolatedClinicsAndDateBoundaries() throws Exception {
         try(var connection=DriverManager.getConnection(System.getenv("SPRING_DATASOURCE_URL"),
@@ -22,7 +22,7 @@ class ReportDatabaseTest {
             connection.setAutoCommit(false);
             try {
                 var jdbc=new JdbcTemplate(new SingleConnectionDataSource(connection,true));
-                assertEquals("clinicflow_phase7_test",jdbc.queryForObject("SELECT current_database()",String.class));
+                assertTrue(java.util.Set.of("clinicflow_phase7_test","clinicflow_phase8_test").contains(jdbc.queryForObject("SELECT current_database()",String.class)));
                 jdbc.execute("SET LOCAL TIME ZONE 'Asia/Kolkata'");
                 try(var stream=Objects.requireNonNull(getClass().getResourceAsStream("/reporting/fixture.sql"))) {
                     jdbc.execute(new String(stream.readAllBytes(),StandardCharsets.UTF_8));

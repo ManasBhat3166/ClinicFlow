@@ -11,6 +11,7 @@ import {
   Receipt,
   ChartNoAxesCombined,
   Settings,
+  UserCog,
   Monitor,
   LogOut,
   HeartPulse
@@ -76,6 +77,12 @@ export default function Layout() {
       label: 'Waiting Room',
       icon: Monitor,
       roles: ['OWNER', 'DOCTOR', 'RECEPTION']
+    },
+    {
+      to: '/staff',
+      label: 'Staff & access',
+      icon: UserCog,
+      roles: ['OWNER']
     },
     {
       to: '/settings',

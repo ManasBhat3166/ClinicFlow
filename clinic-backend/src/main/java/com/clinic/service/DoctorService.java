@@ -84,7 +84,7 @@ public class DoctorService {
 
         Doctor doctor = getDoctorById(id);
 
-        User user = userRepository.findById(doctor.getUserId())
+        User user = userRepository.findLockedById(doctor.getUserId())
                 .orElseThrow(() -> new RuntimeException("Doctor user not found"));
 
         doctor.setName(request.getName());
@@ -103,7 +103,7 @@ public class DoctorService {
 
         Doctor doctor = getDoctorById(id);
 
-        User user = userRepository.findById(doctor.getUserId())
+        User user = userRepository.findLockedById(doctor.getUserId())
                 .orElseThrow(() -> new RuntimeException("Doctor user not found"));
 
         doctor.setActive(active);

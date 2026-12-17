@@ -22,6 +22,7 @@ import Queue from './pages/Queue'
 import Appointments from './pages/Appointments'
 import Billing from './pages/Billing'
 import Reports from './pages/Reports'
+import Staff from './pages/Staff'
 import Visits from './pages/Visits'
 import Settings from './pages/Settings'
 import WaitingRoom from './pages/WaitingRoom'
@@ -93,6 +94,7 @@ function AppRoutes() {
             <ProtectedRoute roles={['OWNER']} />
           }>
             <Route path="/reports" element={<Reports />} />
+            <Route path="/staff" element={<Staff />} />
             <Route
               path="/settings"
               element={<Settings />}

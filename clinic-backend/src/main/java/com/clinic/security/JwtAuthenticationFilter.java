@@ -20,8 +20,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    private final SessionGuard sessionGuard;
+
+    public JwtAuthenticationFilter(JwtService jwtService, SessionGuard sessionGuard) {
         this.jwtService = jwtService;
+        this.sessionGuard = sessionGuard;
     }
 
     @Override
@@ -45,6 +48,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String mobile = claims.getSubject();
                 String role = claims.get("role", String.class);
+                Number version = claims.get("sessionVersion", Number.class);
+                if (!sessionGuard.current(userId, clinicId, mobile, role,
+                        version == null ? null : version.longValue())) {
+                    throw new IllegalStateException("Session no longer valid");
+                }
 
                 AuthenticatedUser authenticatedUser =
                         new AuthenticatedUser(
